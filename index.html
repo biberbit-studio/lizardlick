@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lizard Lick: Color Bug Hunt</title>
+<meta name="description" content="Aim your chameleon&#x27;s tongue and lick only the bugs that match your color!">
+<link rel="canonical" href="https://lizardlick.biberbit.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Lizard Lick: Color Bug Hunt">
+<meta property="og:description" content="Aim your chameleon&#x27;s tongue and lick only the bugs that match your color!">
+<meta property="og:url" content="https://lizardlick.biberbit.com/">
+<meta property="og:image" content="https://lizardlick.biberbit.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#061a1c">
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<script>document.documentElement.classList.add("js")</script>
+<style>
+@font-face{font-family:"display";src:url(fonts/LizardLick-Bold.woff) format("woff");font-weight:400;font-display:swap}@font-face{font-family:"body";src:url(fonts/Fredoka.woff) format("woff");font-weight:300 700;font-display:swap}
+:root{
+  --bg:#061a1c;--violet:#1b6f5c;--pink:#f05a9a;--cyan:#46d8c8;--gold:#ffc93c;
+  --dw:700;--panel:#1a1042;--bar:rgba(13,7,34,.93);--foot:rgba(8,4,22,.6);--bezel:linear-gradient(150deg,#51419a,#150c33 45%,#2a1d5e);
+  --text:#f6f3ff;--muted:#cbc3ee;--line:rgba(255,255,255,.14);--card:rgba(255,255,255,.055);
+  --display:"display","Arial Black",system-ui,sans-serif;--body:"body",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;font-family:var(--body);font-size:17px;color:var(--text);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+/* nothing may widen the page: floating art is cut at the screen edge (phones would zoom out otherwise) */
+html{overflow-x:hidden}
+main{overflow:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}main{overflow:clip}}
+img{max-width:100%;height:auto;display:block}
+i{font-style:normal}
+a{color:var(--gold)}
+a:focus-visible,.rail:focus-visible{outline:3px solid var(--gold);outline-offset:3px;border-radius:8px}
+ul{list-style:none;margin:0;padding:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{position:relative;max-width:1160px;margin:0 auto;padding:0 22px}
+
+/* sky: twinkling canvas + drifting nebula, fixed behind everything */
+#sky,#sky2,.nebula{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+.nebula{z-index:-2;background:
+  radial-gradient(60vw 50vh at 85% 8%,color-mix(in srgb,var(--pink) 34%,transparent),transparent 70%),
+  radial-gradient(70vw 60vh at 8% 22%,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%),
+  radial-gradient(60vw 50vh at 60% 95%,color-mix(in srgb,var(--cyan) 20%,transparent),transparent 70%),
+  var(--bg)}
+
+/* sprites: one-row strips stepped with CSS */
+.spr{display:block;--z:var(--s);width:var(--z);height:var(--z);object-fit:contain}
+.dimg{--z:var(--s);width:var(--z);height:auto;max-width:none;filter:drop-shadow(0 12px 28px rgba(0,0,0,.5))}
+@media(max-width:759px){.spr,.dimg{--z:var(--m)}}
+.fl{position:absolute;display:block;translate:calc(var(--px,0)*var(--k,12)*1px) calc(var(--py,0)*var(--k,12)*1px);transition:translate .5s cubic-bezier(.2,.7,.2,1);animation:bob var(--bob,7s) ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-14px) rotate(1.5deg)}}
+.tw{position:absolute;width:var(--z);height:var(--z);background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:tw 3.4s ease-in-out var(--dl) infinite;opacity:0;pointer-events:none}
+@keyframes tw{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:30;background:var(--bar);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:22px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:var(--dw);font-size:1.25rem;color:var(--text);text-decoration:none;letter-spacing:.01em}
+.brand img{width:36px;height:36px;border-radius:9px}
+.top nav{display:none;gap:24px;margin-left:auto}
+.top nav a{color:var(--muted);text-decoration:none;font-weight:500;font-size:.98rem;transition:color .2s}
+.top nav a:hover{color:var(--text)}
+.pill{margin-left:auto;padding:8px 16px;border-radius:999px;font-weight:600;font-size:.92rem;text-decoration:none;color:#1d1140;background:linear-gradient(180deg,#ffe07a,var(--gold));box-shadow:0 0 22px -4px var(--gold);min-height:36px;display:inline-flex;align-items:center}
+@media(min-width:860px){.top nav{display:flex}.pill{margin-left:0}}
+
+/* hero */
+.hero{position:relative;padding:34px 0 30px}
+.hero>.wrap{display:grid;gap:26px;align-items:center}
+.logo{margin:0;max-width:min(520px,86vw)}
+.lg{position:relative;display:block;animation:pop .9s cubic-bezier(.2,1.5,.4,1) both}
+.lg.l2{width:74%;margin-top:-3%;animation-delay:.18s}
+.lg img{width:100%}
+.shine{position:absolute;inset:0;overflow:hidden;-webkit-mask:var(--mk) center/100% 100% no-repeat;mask:var(--mk) center/100% 100% no-repeat}
+.shine::after,.cta::after{content:"";position:absolute;top:0;bottom:0;left:0;width:36%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85) 50%,transparent);transform:translateX(-130%) skewX(-18deg);animation:sweep 5s ease-in-out 1.2s infinite}
+.l2 .shine::after{animation-delay:1.6s}
+@keyframes sweep{0%{transform:translateX(-130%) skewX(-18deg)}45%,100%{transform:translateX(420%) skewX(-18deg)}}
+@keyframes pop{from{opacity:0;transform:scale(.55) translateY(20px)}}
+.tagline{font-size:clamp(1.1rem,2.4vw,1.4rem);color:var(--muted);max-width:32ch;margin:22px 0 28px;font-weight:500}
+.cta{position:relative;display:inline-flex;align-items:center;gap:12px;padding:15px 28px;border-radius:999px;font-weight:700;font-size:1.12rem;text-decoration:none;overflow:hidden;isolation:isolate;min-height:56px}
+.cta svg{width:26px;height:26px;flex:none}
+.cta.go{color:#1d1140;background:linear-gradient(180deg,#ffe68a,var(--gold) 55%,#f29a1f);box-shadow:0 6px 0 #a35a06,0 0 46px -6px var(--gold);transition:transform .15s,box-shadow .15s}
+.cta.go:hover{transform:translateY(-3px)}
+.cta.go:active{transform:translateY(3px);box-shadow:0 3px 0 #a35a06,0 0 30px -6px var(--gold)}
+.cta.soon{color:var(--text);border:2px solid transparent;background:linear-gradient(var(--panel),var(--panel)) padding-box,linear-gradient(110deg,var(--gold),var(--pink),var(--cyan),var(--violet),var(--gold)) border-box;box-shadow:0 0 40px -10px var(--pink)}
+.cta::after{z-index:-1;opacity:.6;animation-duration:3.6s;animation-delay:0s}
+.note{font-size:.95rem;color:var(--muted);margin:14px 0 0}
+.stats{display:flex;gap:10px;margin-top:34px}
+.stats li{flex:0 1 auto;min-width:0;padding:12px 14px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.stats b{display:block;font-family:var(--display);font-weight:var(--dw);font-size:2.1rem;line-height:1;background:linear-gradient(180deg,#fff3c4,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stats span{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600;white-space:nowrap}
+
+.stage{position:relative;justify-self:center;width:min(100%,440px);aspect-ratio:1/1.16;margin-top:8px}
+.halo{position:absolute;inset:8% 4%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--pink) 60%,transparent),color-mix(in srgb,var(--violet) 38%,transparent) 55%,transparent);animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.1);opacity:.8}}
+.orbit{position:absolute;left:50%;top:50%;border-radius:50%;border:1.5px solid rgba(255,255,255,.16);transform:translate(-50%,-50%)}
+.orbit::after{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 16px 4px var(--gold)}
+.o1{width:104%;height:104%;animation:turn 26s linear infinite}
+.o2{width:76%;height:76%;animation:turn 18s linear infinite reverse;border-color:rgba(255,255,255,.1)}
+.o2::after{box-shadow:0 0 16px 4px var(--cyan)}
+@keyframes turn{from{transform:translate(-50%,-50%) rotate(0)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.phone{display:block;border-radius:14% / 7.8%;padding:3.2%;background:var(--bezel);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),0 40px 80px -24px rgba(0,0,0,.85),0 0 90px -20px var(--g,var(--pink))}
+.phone img{width:100%;border-radius:11.5% / 6.5%}
+.hero-phone{left:24%;top:3%;width:52%}
+.hero-phone .phone{rotate:-5deg}
+.hero-boss{right:-9%;top:2%}
+.hero-art{left:-7%;bottom:-2%;width:38%}
+.hero-art img{rotate:-10deg;filter:drop-shadow(0 20px 30px rgba(0,0,0,.55))}
+@media(min-width:960px){
+  .hero{padding:56px 0 50px}
+  .hero>.wrap{grid-template-columns:1.05fr .95fr;gap:40px}
+  .stage{width:min(100%,560px)}
+}
+
+/* planet belt */
+.belt{position:relative;padding:26px 0 18px;border-block:1px solid var(--line);background:linear-gradient(90deg,rgba(123,60,255,.16),rgba(255,79,184,.12),rgba(63,224,255,.12));overflow:hidden}
+.track{display:flex;width:max-content;cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.track.drag{cursor:grabbing}
+.bi{display:grid;justify-items:center;gap:6px;padding:0 20px}
+.bi small{font-size:.78rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.belt-text{text-align:center;margin:16px 0 0;font-weight:500;color:var(--text);padding:0 22px}
+/* coming soon: a second, darker lane of outlines drifting the other way, under a label sitting on a thin line */
+.soon{margin-top:20px;padding-top:2px}
+.soon-tag{display:flex;align-items:center;gap:14px;margin:0 0 12px;padding:0 22px;font-size:.76rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--text)}
+.soon-tag::before,.soon-tag::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 45%,transparent))}
+.soon-tag::after{background:linear-gradient(90deg,color-mix(in srgb,var(--gold) 45%,transparent),transparent)}
+.soon-tag span{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(8,4,24,.55);white-space:nowrap}
+.soon-tag svg{width:14px;height:14px;flex:none;color:var(--gold)}
+.soon-tag b{color:var(--gold)}
+.t2{padding:8px 0 6px;background:rgba(8,4,24,.42)}
+.t2 .bi{padding:0 16px}
+.t2 img{width:62px;height:62px;object-fit:contain}
+.t2 small{letter-spacing:.32em;color:color-mix(in srgb,var(--muted) 75%,transparent)}
+@media(max-width:759px){.t2 img{width:50px;height:50px}.t2 .bi{padding:0 12px}}
+/* still pieces on the belt get a small motion of their own (transform only) */
+.m-hop img{animation:hop 2.6s ease-in-out infinite}
+.m-hover img{animation:hop 3.4s ease-in-out infinite}
+.m-sway img{animation:sway 3.6s ease-in-out infinite}
+.m-spin img{animation:spin 36s linear infinite}
+@keyframes hop{50%{transform:translateY(-7px)}}
+@keyframes sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* sections */
+.sec,.show{position:relative;padding:76px 0}
+.sec.tight{padding:20px 0 60px}
+.intro{padding:76px 0 8px;text-align:center}
+.intro .lead{margin-inline:auto}
+h2{font-family:var(--display);font-weight:var(--dw);font-size:clamp(2rem,5.2vw,3.3rem);line-height:1.08;margin:0 0 14px;letter-spacing:.005em;text-wrap:balance;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+h2 em{font-style:normal;background:linear-gradient(180deg,#fff0b0,var(--gold) 60%,#ff9d2e);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px color-mix(in srgb,var(--gold) 55%,transparent))}
+h3{font-family:var(--display);font-weight:var(--dw);letter-spacing:.01em}
+.lead{color:var(--muted);font-size:1.08rem;max-width:56ch;margin:0 0 22px}
+.head{text-align:center;margin-bottom:38px}
+.head .lead{margin-inline:auto}
+.eyebrow{display:inline-block;margin:0 0 14px;padding:6px 14px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g);border:1px solid color-mix(in srgb,var(--g) 55%,transparent);background:color-mix(in srgb,var(--g) 12%,transparent)}
+.points{display:grid;gap:10px}
+.points li{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.points svg{width:20px;height:20px;flex:none;margin-top:4px;color:var(--g);filter:drop-shadow(0 0 6px var(--g))}
+
+.tease{display:flex;gap:16px;align-items:center;margin-top:28px;padding:16px 18px;border-radius:22px;border:1.5px dashed color-mix(in srgb,var(--g) 65%,transparent);background:color-mix(in srgb,var(--g) 9%,transparent)}
+.tease-art{display:flex;flex:none;border-radius:18px;background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 70%,transparent),transparent)}
+.tease-art .spr{filter:brightness(0)}
+.tease-art .spr+.spr{margin-left:-22px}
+.tease-tag{margin:0 0 4px;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g)}
+.tease h3{margin:0 0 4px;font-size:1.35rem;line-height:1.1}
+.tease p:last-child{margin:0;color:var(--muted);font-size:.98rem}
+@media(max-width:480px){.tease{flex-direction:column;align-items:flex-start}}
+.show>.wrap{display:grid;gap:34px;align-items:center}
+.media{position:relative;justify-self:center;width:min(78vw,300px);padding:10px 0}
+.media .glow{position:absolute;inset:-8% -30%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--g) 48%,transparent),transparent);animation:breathe 7s ease-in-out infinite}
+.media .phone{position:relative;rotate:-3deg;transition:rotate .5s,transform .5s}
+.media:hover .phone{rotate:0deg}
+.media.two{width:min(86vw,400px)}
+.media.two .p1{width:66%;z-index:2}
+.media.two .p2{position:absolute;right:0;top:12%;width:58%;rotate:7deg;z-index:1;filter:brightness(.82)}
+.media.two:hover .p2{rotate:10deg;filter:none}
+.media .fl{z-index:3}
+@media(min-width:960px){
+  .show{padding:96px 0}
+  .show>.wrap{grid-template-columns:1fr 1fr;gap:70px}
+  .show.flip .media{order:2}
+  .media{width:300px}.media.two{width:430px}
+}
+
+.boss-grid{display:grid;gap:14px;grid-template-columns:repeat(2,1fr)}
+.boss{position:relative;border-radius:26px;padding:16px 12px 20px;text-align:center;background:radial-gradient(120% 70% at 50% 0,color-mix(in srgb,var(--g) 26%,transparent),transparent 72%),var(--card);border:1px solid color-mix(in srgb,var(--g) 40%,transparent)}
+.boss .spr{margin:0 auto;transition:scale .3s cubic-bezier(.2,1.6,.4,1)}
+.boss:hover{box-shadow:0 24px 60px -26px var(--g),inset 0 0 0 1px color-mix(in srgb,var(--g) 60%,transparent)}
+.boss:hover .spr{scale:1.12}
+.boss h3{margin:6px 0 8px;font-size:1.3rem;line-height:1.1}
+.chip{display:inline-block;margin:0;padding:4px 12px;border-radius:999px;font-size:.74rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#12092b;background:var(--g)}
+.does{margin:10px 0 4px;font-weight:500;font-size:.98rem}
+.quote{margin:0;color:var(--muted);font-style:italic;font-size:.92rem}
+.mystery .spr{filter:brightness(0)}
+@media(min-width:900px){.boss-grid{grid-template-columns:repeat(4,1fr);gap:18px}.boss{padding:20px 16px 24px}}
+
+.pu-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.pu{padding:22px 16px;border-radius:24px;background:var(--card);border:1px solid var(--line);text-align:center;transition:border-color .25s,background .25s}
+.pu:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(255,255,255,.09)}
+.pu img{width:92px;height:92px;object-fit:contain;margin:0 auto 10px;animation:bob 5s ease-in-out var(--bd) infinite}
+.pu h3{margin:0 0 4px;font-size:1.25rem}
+.pu p{margin:0;color:var(--muted);font-size:.97rem}
+
+/* achievement medals: grey until they scroll in, then each one is won with a gold ring burst */
+.md-grid{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}
+.md{padding:18px 8px;border-radius:24px;background:var(--card);border:1px solid var(--line);text-align:center;transition:border-color .25s,background .25s}
+.md:hover{border-color:color-mix(in srgb,var(--gold) 60%,transparent);background:rgba(255,255,255,.09)}
+.mdl{position:relative;display:block;width:var(--mz,78px);height:var(--mz,78px);margin:0 auto 10px}
+.mdl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.mdl .off{display:none}
+.mdl .on{transition:opacity .45s ease var(--ul,0s),transform .75s cubic-bezier(.2,1.7,.4,1) var(--ul,0s),scale .3s cubic-bezier(.2,1.6,.4,1)}
+.md:hover .on{scale:1.1}
+.mdl::after{content:"";position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(closest-side,transparent 56%,color-mix(in srgb,var(--gold) 80%,transparent) 66%,transparent 78%);opacity:0;pointer-events:none}
+.js .mdl .off{display:block;transition:opacity .3s ease var(--ul,0s)}
+.js .md .on{opacity:0;transform:scale(.55) rotate(-14deg)}
+.js .md.in .on{opacity:1;transform:none}
+.js .md.in .off{opacity:0}
+.js .md.in .mdl::after{animation:burst .9s ease-out var(--ul,0s) both}
+@keyframes burst{0%{opacity:0;transform:scale(.55)}25%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+.md h3{margin:0 0 4px;font-size:1rem;line-height:1.15}
+.md p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.35}
+@media(min-width:760px){.md-grid{grid-template-columns:repeat(5,1fr);gap:16px}.md{padding:22px 14px}.mdl{--mz:100px}.md h3{font-size:1.15rem}.md p{font-size:.92rem}}
+.boards{margin-top:40px;text-align:center}
+.boards h3{margin:0 0 18px;font-size:1.5rem}
+.boards h3 em{font-style:normal;color:var(--gold)}
+.boards ul{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 28px}
+.boards li{display:flex;align-items:center;gap:10px;font-weight:600}
+.boards img{width:56px;height:56px;object-fit:contain}
+
+.rail{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 22px 28px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.rail figure{flex:0 0 auto;width:min(58vw,240px);margin:0;scroll-snap-align:center}
+.rail figcaption{text-align:center;margin-top:14px;font-weight:600;color:var(--muted)}
+.rail .phone{transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+.rail figure:hover .phone{transform:translateY(-8px)}
+@media(min-width:1380px){.rail{justify-content:center}}
+
+.notes{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.nt{padding:24px 26px;border-radius:24px;background:var(--card);border:1px solid var(--line)}
+.nt h3{margin:0 0 6px;font-size:1.3rem;color:var(--cyan)}
+.nt p{margin:0;color:var(--muted)}
+
+.band{position:relative;overflow:hidden;text-align:center;padding:110px 0 120px;border-top:1px solid var(--line)}
+.band .spin{position:absolute;left:50%;top:50%;width:min(130vw,900px);max-width:none;transform:translate(-50%,-50%);opacity:.5;animation:turn 90s linear infinite}
+.band .lead{margin-inline:auto}
+.band-art{position:absolute;inset:0;max-width:1160px;margin:0 auto}
+
+footer{position:relative;padding:34px 0 44px;border-top:1px solid var(--line);font-size:.95rem;color:var(--muted);background:var(--foot)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between}
+footer a{color:var(--text)}
+.studio{display:flex;align-items:center;gap:12px;text-decoration:none;font-weight:600}
+.studio img{width:36px;height:36px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+footer nav a{min-height:44px;display:inline-flex;align-items:center}
+.legal{flex-basis:100%;margin:0;font-size:.82rem;opacity:.8}
+/* the official Google Play badge: shown exactly as supplied, with its clear space */
+.badge{display:inline-block;margin:16px;line-height:0}
+.badge img{height:64px;width:auto;max-width:none}
+
+/* sections outside the screen stop animating */
+.io main>section:not(.live) *,.io main>section:not(.live) *::before,.io main>section:not(.live) *::after{animation-play-state:paused!important}
+/* a slow device (no graphics acceleration): the decorations stand still so the page itself stays smooth */
+.lite .fl,.lite .halo,.lite .orbit,.lite .glow,.lite .tw,.lite .shine::after,.lite .cta::after,.lite .spin,.lite .pu img{animation:none!important}
+.lite .fl{transition:none}
+.lite .tw{opacity:.7;transform:rotate(45deg) scale(.8)}
+.lite .shine::after,.lite .cta::after{display:none}
+.lite .nebula,.lite #sky,.lite #sky2{display:none}
+.lite body{background:var(--stars,none) repeat,radial-gradient(900px 700px at 85% 140px,color-mix(in srgb,var(--pink) 34%,transparent),transparent 70%) no-repeat,radial-gradient(1000px 800px at 8% 460px,color-mix(in srgb,var(--violet) 46%,transparent),transparent 70%) no-repeat,var(--bg);background-size:var(--starsz,auto),auto,auto,auto}
+.lite .glow,.lite .halo,.lite .orbit,.lite .spin{display:none}
+.lite .boss{background:var(--card)}
+.lite .belt{background:rgba(123,60,255,.12)}
+.lite .rv{opacity:1;transform:none;transition:none}
+.lite .bi img,.lite .mdl::after{animation:none!important}
+.lite .md .on{opacity:1;transform:none;transition:none}
+.lite .mdl .off{display:none}
+.lite .dimg,.lite .hero-art img,.lite h2 em,.lite .points svg,.lite .media.two .p2{filter:none}
+.lite .phone{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22)}
+.lite .cta.soon,.lite .cta.go,.lite .pill{box-shadow:none}
+.lite h2{text-shadow:none}
+/* scroll reveal */
+.js .rv{opacity:0;transform:translateY(34px);transition:opacity .8s ease var(--dl,0s),transform .8s cubic-bezier(.2,.8,.2,1) var(--dl,0s)}
+.js .rv.in{opacity:1;transform:none}
+/* click sparks */
+.spk{position:fixed;z-index:60;width:12px;height:12px;pointer-events:none;background:var(--c);clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);animation:spk .7s ease-out forwards}
+@keyframes spk{to{transform:translate(var(--dx),var(--dy)) scale(0) rotate(180deg);opacity:0}}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .tw{opacity:.8}
+  .js .rv{opacity:1;transform:none}
+  .js .md .on{opacity:1;transform:none}
+  .js .mdl .off{display:none}
+}
+:root{--panel:#0b2427;--bar:rgba(6,24,27,.94);--foot:rgba(4,16,18,.72);--bezel:linear-gradient(150deg,#3f8f84,#0b2a2c 45%,#22625a);--text:#effbf6;--muted:#bfe2d8}
+.orbit{display:none}
+.pill,.cta.go{color:#06221f}
+.belt{background:linear-gradient(90deg,rgba(27,111,92,.22),rgba(240,90,154,.12),rgba(70,216,200,.12))}
+.lite .belt{background:rgba(27,111,92,.16)}
+.soon-tag span{background:rgba(4,20,22,.55)}
+.hero-boss{right:-15%;top:auto;bottom:-3%}
+.hero-boss .spr{filter:drop-shadow(0 18px 26px rgba(0,0,0,.55))}
+@media(min-width:900px){#bosses .boss-grid{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:760px){#medals .md-grid{grid-template-columns:repeat(4,1fr)}}
+
+</style>
+</head>
+<body>
+<div class="nebula" aria-hidden="true"></div>
+<canvas id="sky" aria-hidden="true"></canvas><canvas id="sky2" aria-hidden="true"></canvas>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="#"><img src="img/icon-192.png" width="36" height="36" alt="">Lizard Lick</a>
+  <nav aria-label="Sections"><a href="#hunt">The game</a><a href="#forests">Forests</a><a href="#bosses">Bosses</a><a href="#winter">Winter Lights</a></nav>
+  <a class="pill" href="#get">Coming soon</a>
+</div></header>
+
+<main>
+
+<section class="hero"><div class="wrap">
+  <div class="copy">
+    <h1 class="logo"><span class="vh">Lizard Lick: Color Bug Hunt</span><span class="lg l1"><img src="img/title-900.webp" width="900" height="594" alt=""><i class="shine" style="--mk:url(img/title-900.webp)"></i></span></h1>
+    <p class="tagline">Aim your chameleon&#x27;s tongue and lick only the bugs that match your color!</p>
+    <span class="cta soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Coming soon to Google Play</span></span><p class="note">Now in closed testing on Android.</p>
+    <ul class="stats"><li><b data-count="10">10</b><span>night forests</span></li><li><b data-count="10">10</b><span>giant bosses</span></li><li><b data-count="6">6</b><span>chameleons to play</span></li></ul>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <i class="halo"></i>
+    <span class="fl" style="left:-8%;top:8%;--k:28;--bob:6s"><canvas class="spr " width="147" height="147" style="--s:92px;--m:62px" data-src="img/spr-bee_green-147.webp" data-n="2" data-d="0.16" data-now data-hard></canvas></span><span class="fl" style="left:80%;top:4%;--k:22;--bob:7s"><canvas class="spr " width="154" height="154" style="--s:96px;--m:64px" data-src="img/spr-butterfly_yellow-154.webp" data-n="2" data-d="0.26" data-now data-hard></canvas></span><span class="fl" style="left:-12%;top:52%;--k:16;--bob:8s"><canvas class="spr " width="144" height="144" style="--s:90px;--m:60px" data-src="img/spr-gold-144.webp" data-n="2" data-d="0.24" data-now data-hard></canvas></span><span class="fl" style="left:6%;top:80%;--k:30;--bob:5s"><canvas class="spr " width="134" height="134" style="--s:84px;--m:56px" data-src="img/spr-beetle_blue-134.webp" data-n="2" data-d="0.16" data-now data-hard></canvas></span><span class="fl" style="left:84%;top:38%;--k:20;--bob:9s"><canvas class="spr " width="128" height="128" style="--s:80px;--m:54px" data-src="img/spr-firefly_sticky-128.webp" data-n="2" data-d="0.22" data-now data-hard></canvas></span>
+    <span class="fl hero-phone" style="--k:8;--bob:9s"><span class="phone"><img src="img/shot-home-720.webp" srcset="img/shot-home-420.webp 420w, img/shot-home-720.webp 720w" sizes="(min-width:960px) 290px, 56vw" width="720" height="1280" alt="The Lizard Lick home screen: the chameleon under the title, the forest map below" decoding="async"></span></span>
+    <span class="fl hero-boss" style="--k:26;--bob:6s"><img class="spr" src="img/cham_hero-400.webp" width="400" height="240" alt="" style="--s:250px;--m:150px"></span>
+    
+    <i class="tw" style="left:69.8%;top:9.4%;--z:8px;--dl:3.22s;--c:#fff"></i><i class="tw" style="left:88.7%;top:80.1%;--z:8px;--dl:1.33s;--c:#fff"></i><i class="tw" style="left:49.3%;top:74.2%;--z:16px;--dl:1.56s;--c:#bfe9ff"></i><i class="tw" style="left:95.5%;top:67.6%;--z:20px;--dl:0.79s;--c:#ffe9a8"></i><i class="tw" style="left:44.6%;top:40.3%;--z:10px;--dl:0.93s;--c:#fff"></i><i class="tw" style="left:14.4%;top:30.9%;--z:10px;--dl:0.29s;--c:#fff"></i><i class="tw" style="left:8.0%;top:32.2%;--z:16px;--dl:0.66s;--c:#ffe9a8"></i><i class="tw" style="left:74.5%;top:22.8%;--z:12px;--dl:3.49s;--c:#bfe9ff"></i>
+  </div>
+</div></section>
+<section class="belt" aria-label="Bugs in eight colors. Lick only yours."><div class="track" data-v="-0.045" aria-hidden="true"><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_green-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_yellow-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_blue-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi m-sway"><img class="spr" src="img/spider_red-96.webp" width="96" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Spider</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_violet-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_white-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-gold-96.webp" data-n="2" data-d="0.24" data-hard></canvas><small>Golden butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_lime-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi m-sway"><img class="spr" src="img/spider_yellow-96.webp" width="96" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Spider</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-firefly_slow-96.webp" data-n="2" data-d="0.22" data-hard></canvas><small>Power firefly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_pink-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_lime-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-moth-96.webp" data-n="2" data-d="0.3" data-hard></canvas><small>Moon moth</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_red-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-firefly_magnet-96.webp" data-n="2" data-d="0.22" data-hard></canvas><small>Power firefly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_blue-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bird-96.webp" data-n="2" data-d="0.3" data-hard></canvas><small>Bird: never!</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_green-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_yellow-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_blue-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi m-sway"><img class="spr" src="img/spider_red-96.webp" width="96" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Spider</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_violet-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_white-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-gold-96.webp" data-n="2" data-d="0.24" data-hard></canvas><small>Golden butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_lime-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi m-sway"><img class="spr" src="img/spider_yellow-96.webp" width="96" height="96" alt="" loading="lazy" style="--s:76px;--m:60px"><small>Spider</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-firefly_slow-96.webp" data-n="2" data-d="0.22" data-hard></canvas><small>Power firefly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bee_pink-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Bee</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_lime-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-moth-96.webp" data-n="2" data-d="0.3" data-hard></canvas><small>Moon moth</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-beetle_red-96.webp" data-n="2" data-d="0.16" data-hard></canvas><small>Beetle</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-firefly_magnet-96.webp" data-n="2" data-d="0.22" data-hard></canvas><small>Power firefly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-butterfly_blue-96.webp" data-n="2" data-d="0.26" data-hard></canvas><small>Butterfly</small></span><span class="bi"><canvas class="spr " width="96" height="96" style="--s:76px;--m:60px" data-src="img/spr-bird-96.webp" data-n="2" data-d="0.3" data-hard></canvas><small>Bird: never!</small></span></div><p class="belt-text">Bugs in eight colors. Lick only yours.</p></section>
+<section class="intro"><div class="wrap rv"><h2>A picky eater with a <em>sticky tongue</em>.</h2><p class="lead">Hold to aim, let go to lick. Your chameleon may only eat bugs that match its color right now, and that color keeps changing. A colorful arcade game about aim, timing and quick thinking, set in glowing forests at night. One finger, easy to learn, hard to put down.</p></div></section>
+
+<section class="show" id="hunt" style="--g:#f05a9a"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-long_lick-720.webp" srcset="img/shot-long_lick-420.webp 420w, img/shot-long_lick-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="A long lick across the night jungle catches a yellow bug" loading="lazy" decoding="async"></span><span class="fl" style="left:-18%;top:10%;--k:26;--bob:6s"><canvas class="spr " width="160" height="160" style="--s:100px;--m:68px" data-src="img/spr-bee_yellow-160.webp" data-n="2" data-d="0.16" data-hard></canvas></span><span class="fl" style="left:80%;top:72%;--k:18;--bob:8s"><canvas class="spr " width="154" height="154" style="--s:96px;--m:64px" data-src="img/spr-butterfly_red-154.webp" data-n="2" data-d="0.26" data-hard></canvas></span><i class="tw" style="left:60.8%;top:27.7%;--z:8px;--dl:2.94s;--c:#ffe9a8"></i><i class="tw" style="left:76.4%;top:44.9%;--z:12px;--dl:2.44s;--c:#ffc1ee"></i><i class="tw" style="left:78.9%;top:48.8%;--z:20px;--dl:3.22s;--c:#fff"></i><i class="tw" style="left:20.7%;top:80.1%;--z:10px;--dl:2.66s;--c:#ffc1ee"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Aim, time, lick</p>
+    <h2>Aim where the bug <em>will be</em></h2>
+    <p class="lead">The tongue takes a moment to reach, so lead your shot. Eat a bug of the wrong color and your chameleon gets a bellyache.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>The glowing ring shows which color comes next</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A clean long-range catch earns bonus points</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>New to it? Turn on the aim guide in Settings</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show flip" id="forests" style="--g:#46d8c8"><div class="wrap">
+  <div class="media rv two"><i class="glow"></i><span class="phone p1"><img src="img/shot-geysers-720.webp" srcset="img/shot-geysers-420.webp 420w, img/shot-geysers-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="Entering Geyser Valley" loading="lazy" decoding="async"></span><span class="phone p2"><img src="img/shot-mangrove-720.webp" srcset="img/shot-mangrove-420.webp 420w, img/shot-mangrove-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="Entering the Mangrove Swamp" loading="lazy" decoding="async"></span><span class="fl" style="left:-20%;top:60%;--k:20;--bob:7s"><canvas class="spr " width="154" height="154" style="--s:96px;--m:64px" data-src="img/spr-butterfly_white-154.webp" data-n="2" data-d="0.26" data-hard></canvas></span><i class="tw" style="left:5.7%;top:70.6%;--z:16px;--dl:1.39s;--c:#bfe9ff"></i><i class="tw" style="left:70.6%;top:84.6%;--z:12px;--dl:1.39s;--c:#ffc1ee"></i><i class="tw" style="left:12.9%;top:13.5%;--z:8px;--dl:2.89s;--c:#ffe9a8"></i><i class="tw" style="left:5.3%;top:67.6%;--z:20px;--dl:0.28s;--c:#ffc1ee"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Ten forests, ten soundtracks</p>
+    <h2>From the night jungle to <em>Geyser Valley</em></h2>
+    <p class="lead">A bamboo grove, a mangrove swamp, frozen woods, weeping willows and more. Every forest has its own painted look and its own calm, original music that picks up the beat on a streak.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A new forest every three stages</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Start again from any forest you reached on the map</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Up to three stars to win in every forest</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show" id="forces" style="--g:#7ee8ff"><div class="wrap">
+  <div class="media rv two"><i class="glow"></i><span class="phone p1"><img src="img/shot-gusts-720.webp" srcset="img/shot-gusts-420.webp 420w, img/shot-gusts-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="Gusts of wind bend the tongue in the Windy Pines" loading="lazy" decoding="async"></span><span class="phone p2"><img src="img/shot-upside_down-720.webp" srcset="img/shot-upside_down-420.webp 420w, img/shot-upside_down-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="Hanging upside down from a branch, licking down at the bugs" loading="lazy" decoding="async"></span><span class="fl" style="left:80%;top:6%;--k:24;--bob:6s"><canvas class="spr " width="147" height="147" style="--s:92px;--m:62px" data-src="img/spr-beetle_green-147.webp" data-n="2" data-d="0.16" data-hard></canvas></span><i class="tw" style="left:74.6%;top:94.2%;--z:20px;--dl:3.92s;--c:#bfe9ff"></i><i class="tw" style="left:88.4%;top:37.1%;--z:10px;--dl:3.76s;--c:#ffe9a8"></i><i class="tw" style="left:82.2%;top:12.7%;--z:16px;--dl:2.03s;--c:#ffc1ee"></i><i class="tw" style="left:89.8%;top:9.7%;--z:20px;--dl:2.31s;--c:#ffe9a8"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Every forest fights back</p>
+    <h2>Nature joins <em>the hunt</em></h2>
+    <p class="lead">Gusts bend your tongue, heavy rain weighs it down, ice slides you back after every lick, springy branches bob and geysers blast your tongue upward.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>From the third forest the chameleon hunts hanging upside down</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Then the branch snaps: a free fall where every bug counts double</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show flip" id="chameleons" style="--g:#ffc93c"><div class="wrap">
+  <div class="media rv two"><i class="glow"></i><span class="phone p1"><img src="img/shot-stars-720.webp" srcset="img/shot-stars-420.webp 420w, img/shot-stars-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="A forest cleared with three stars, and a new chameleon" loading="lazy" decoding="async"></span><span class="phone p2"><img src="img/shot-species-720.webp" srcset="img/shot-species-420.webp 420w, img/shot-species-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="The chameleon species in the shop" loading="lazy" decoding="async"></span><span class="fl" style="left:-26%;top:4%;--k:20;--bob:7s"><img class="dimg" src="img/species_jackson-272.webp" width="272" height="172" alt="" loading="lazy" style="--s:170px;--m:110px"></span><span class="fl" style="left:76%;top:74%;--k:16;--bob:9s"><img class="dimg" src="img/species_crested-256.webp" width="256" height="182" alt="" loading="lazy" style="--s:160px;--m:104px"></span><i class="tw" style="left:58.6%;top:60.9%;--z:16px;--dl:1.61s;--c:#fff"></i><i class="tw" style="left:61.0%;top:16.8%;--z:12px;--dl:1.14s;--c:#bfe9ff"></i><i class="tw" style="left:95.2%;top:17.4%;--z:8px;--dl:3.73s;--c:#ffc1ee"></i><i class="tw" style="left:18.9%;top:13.7%;--z:20px;--dl:3.97s;--c:#bfe9ff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Stars and new chameleons</p>
+    <h2>Every 6 stars, <em>a new chameleon</em></h2>
+    <p class="lead">Clear a forest for a star, clear it clean for more. Stars open five more chameleons to meet and play as: panther, veiled, Jackson&#x27;s with its three horns, carpet and crested.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Each one with a true fact about it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Every outfit fits every chameleon</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show" id="daily" style="--g:#ff7ad9"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-daily-720.webp" srcset="img/shot-daily-420.webp 420w, img/shot-daily-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="Today&#x27;s hunt: Gold Rush, golden butterflies everywhere" loading="lazy" decoding="async"></span><span class="fl" style="left:-18%;top:56%;--k:22;--bob:7s"><canvas class="spr " width="166" height="166" style="--s:104px;--m:70px" data-src="img/spr-gold-166.webp" data-n="2" data-d="0.24" data-hard></canvas></span><i class="tw" style="left:64.9%;top:93.4%;--z:8px;--dl:2.76s;--c:#ffc1ee"></i><i class="tw" style="left:62.7%;top:26.7%;--z:16px;--dl:0.89s;--c:#ffc1ee"></i><i class="tw" style="left:56.9%;top:28.1%;--z:10px;--dl:0.58s;--c:#fff"></i><i class="tw" style="left:37.0%;top:70.5%;--z:16px;--dl:3.43s;--c:#fff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Every day</p>
+    <h2><em>Today&#x27;s hunt</em></h2>
+    <p class="lead">A new 90-second hunt every day, with the same bugs for everyone. No hunger, no pop-up ads, just you and the score.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Climb its leaderboard on Google Play Games</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Share a picture of your dressed-up chameleon</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Three small missions a day. Miss a day? Nothing is lost.</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show flip" id="dressup" style="--g:#f05a9a"><div class="wrap">
+  <div class="media rv"><i class="glow"></i><span class="phone p1"><img src="img/shot-shop-720.webp" srcset="img/shot-shop-420.webp 420w, img/shot-shop-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="The shop&#x27;s hats, tried on" loading="lazy" decoding="async"></span><span class="fl" style="left:-26%;top:8%;--k:22;--bob:8s"><img class="dimg" src="img/look_viking-272.webp" width="272" height="216" alt="" loading="lazy" style="--s:170px;--m:110px"></span><span class="fl" style="left:74%;top:62%;--k:16;--bob:7s"><img class="dimg" src="img/look_dragon-304.webp" width="304" height="286" alt="" loading="lazy" style="--s:190px;--m:120px"></span><i class="tw" style="left:19.3%;top:69.2%;--z:16px;--dl:2.17s;--c:#ffe9a8"></i><i class="tw" style="left:84.0%;top:68.6%;--z:20px;--dl:2.64s;--c:#fff"></i><i class="tw" style="left:23.2%;top:6.4%;--z:20px;--dl:2.01s;--c:#ffc1ee"></i><i class="tw" style="left:24.1%;top:85.5%;--z:20px;--dl:1.92s;--c:#ffc1ee"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">Dress up your chameleon</p>
+    <h2>Every bug you eat is <em>a bug to spend</em></h2>
+    <p class="lead">Earn dozens of hats, necklaces, scarves, capes, wings and shells just by playing. Your chameleon really wears them, at home and on the hunt, and you can try anything on before you choose.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Plus four optional dragon sets with horns and wings</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>No pay-to-win</span></li></ul>
+    
+  </div>
+</div></section>
+<section class="show" id="winter" style="--g:#bfe9ff"><div class="wrap">
+  <div class="media rv two"><i class="glow"></i><span class="phone p1"><img src="img/shot-winter-720.webp" srcset="img/shot-winter-420.webp 420w, img/shot-winter-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="The Winter Lights page with the Snow Hat gift" loading="lazy" decoding="async"></span><span class="phone p2"><img src="img/shot-snow_ladybug-720.webp" srcset="img/shot-snow_ladybug-420.webp 420w, img/shot-snow_ladybug-720.webp 720w" sizes="(min-width:960px) 270px, 52vw" width="720" height="1280" alt="The Snow Ladybug boss in the snowy forest" loading="lazy" decoding="async"></span><span class="fl" style="left:-24%;top:66%;--k:18;--bob:8s"><img class="dimg" src="img/look_snowhat-272.webp" width="272" height="213" alt="" loading="lazy" style="--s:170px;--m:110px"></span><i class="tw" style="left:87.2%;top:87.8%;--z:8px;--dl:2.85s;--c:#fff"></i><i class="tw" style="left:40.9%;top:5.1%;--z:12px;--dl:0.17s;--c:#ffc1ee"></i><i class="tw" style="left:85.6%;top:55.6%;--z:16px;--dl:3.86s;--c:#ffc1ee"></i><i class="tw" style="left:35.0%;top:39.3%;--z:8px;--dl:0.11s;--c:#bfe9ff"></i></div>
+  <div class="text rv" style="--dl:.12s">
+    <p class="eyebrow">December 20 to January 10</p>
+    <h2><em>Winter Lights</em></h2>
+    <p class="lead">Every winter a snowy forest opens for a few weeks only. Beat its boss, the Snow Ladybug, to win the Snow Hat, a gift no shop sells.</p>
+    <ul class="points"><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Its own snowy forest and boss</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>A best score of its own each season</span></li></ul>
+    
+  </div>
+</div></section>
+
+<section class="sec" id="bosses"><div class="wrap">
+  <div class="head rv"><h2>A boss at the end of <em>every forest</em></h2><p class="lead">Ten giant bosses. Lick a boss only when it wears your color!</p></div>
+  <ul class="boss-grid">
+<li class="boss rv" style="--g:#ffc21a;--dl:0.00s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_jungle-256.webp" data-n="2" data-d="0.22" data-hard></canvas>
+  <h3>Bee Queen</h3>
+  <p class="chip">Night Jungle</p>
+  <p class="does">Every hive has only one queen.</p>
+</li>
+<li class="boss rv" style="--g:#ff00b3;--dl:0.08s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_bamboo-256.webp" data-n="2" data-d="0.57" data-hard></canvas>
+  <h3>Great Butterfly</h3>
+  <p class="chip">Bamboo Grove</p>
+  <p class="does">Some butterflies are wider than your hand.</p>
+</li>
+<li class="boss rv" style="--g:#3aa8ff;--dl:0.16s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_mangrove-256.webp" data-n="2" data-d="0.22" data-hard></canvas>
+  <h3>Armored Beetle</h3>
+  <p class="chip">Mangrove Swamp</p>
+  <p class="does">Beetles can carry many times their own weight.</p>
+</li>
+<li class="boss rv" style="--g:#ff5a5f;--dl:0.24s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_autumn-256.webp" data-n="2" data-d="0.67" data-hard></canvas>
+  <h3>Weaver Spider</h3>
+  <p class="chip">Autumn Woods</p>
+  <p class="does">Spider silk is stronger than steel of the same weight.</p>
+</li>
+<li class="boss rv" style="--g:#9b6bff;--dl:0.00s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_hollow-256.webp" data-n="2" data-d="0.67" data-hard></canvas>
+  <h3>Moonlight Empress</h3>
+  <p class="chip">Moonlit Hollow</p>
+  <p class="does">She rules the hollow when the moon is full.</p>
+</li>
+<li class="boss rv" style="--g:#3ddc84;--dl:0.08s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_pines-256.webp" data-n="2" data-d="0.18" data-hard></canvas>
+  <h3>Sky Dragonfly</h3>
+  <p class="chip">Windy Pines</p>
+  <p class="does">Dragonflies can fly backwards and hover like helicopters.</p>
+</li>
+<li class="boss rv" style="--g:#ff00b3;--dl:0.16s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_rainforest-256.webp" data-n="2" data-d="0.8" data-hard></canvas>
+  <h3>Orchid Mantis</h3>
+  <p class="chip">Stormy Rainforest</p>
+  <p class="does">The orchid mantis looks just like a flower.</p>
+</li>
+<li class="boss rv" style="--g:#f4f4f4;--dl:0.24s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_frozen-256.webp" data-n="2" data-d="0.67" data-hard></canvas>
+  <h3>Winter Moth</h3>
+  <p class="chip">Frozen Woods</p>
+  <p class="does">Winter moths fly in the cold, long after other moths are gone.</p>
+</li>
+<li class="boss rv" style="--g:#b2ff00;--dl:0.00s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_willows-256.webp" data-n="2" data-d="0.29" data-hard></canvas>
+  <h3>Firefly King</h3>
+  <p class="chip">Weeping Willows</p>
+  <p class="does">A firefly&#x27;s light makes almost no heat.</p>
+</li>
+<li class="boss rv" style="--g:#ff5a5f;--dl:0.08s">
+  <canvas class="spr " width="256" height="256" style="--s:176px;--m:124px" data-src="img/spr-boss_geysers-256.webp" data-n="2" data-d="0.17" data-hard></canvas>
+  <h3>Hornet Emperor</h3>
+  <p class="chip">Geyser Valley</p>
+  <p class="does">Hornets build their nests from chewed wood.</p>
+</li></ul>
+</div></section>
+
+<section class="sec" id="powerups"><div class="wrap">
+  <div class="head rv"><h2>Power <em>fireflies</em></h2><p class="lead">Rare glowing bugs that any color may eat.</p></div>
+  <ul class="pu-grid"><li class="pu rv" style="--dl:0.00s"><img src="img/power_slow-192.webp" width="192" height="192" alt="" loading="lazy" style="--bd:-0.0s"><h3>Slow Motion</h3><p>Seven seconds of slow motion.</p></li><li class="pu rv" style="--dl:0.07s"><img src="img/power_sticky-192.webp" width="192" height="192" alt="" loading="lazy" style="--bd:-0.7s"><h3>Sticky Tongue</h3><p>A big sticky tip that brings home a second bug.</p></li><li class="pu rv" style="--dl:0.14s"><img src="img/power_magnet-192.webp" width="192" height="192" alt="" loading="lazy" style="--bd:-1.4s"><h3>Magnet Tongue</h3><p>Your tongue bends toward a bug of your color.</p></li><li class="pu rv" style="--dl:0.21s"><img src="img/gold_0-192.webp" width="192" height="192" alt="" loading="lazy" style="--bd:-2.1s"><h3>Golden Butterfly</h3><p>Any color may eat it, for a big bonus.</p></li><li class="pu rv" style="--dl:0.28s"><img src="img/moth_0-192.webp" width="192" height="192" alt="" loading="lazy" style="--bd:-2.8s"><h3>Moon Moth</h3><p>Rare, high and quick: worth the long lick.</p></li></ul>
+</div></section>
+
+<section class="sec" id="medals"><div class="wrap">
+  <div class="head rv"><h2>8 <em>achievements</em></h2><p class="lead">With Google Play Games (optional). Your progress is kept safe in the cloud.</p></div>
+  <ul class="md-grid"><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/medal_01_first_bite-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_01_first_bite-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>First Bite</h3><p>Eat your first bug.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/medal_02_stage_5-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_02_stage_5-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Warming Up</h3><p>Reach stage 5.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/medal_03_stage_10-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_03_stage_10-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Jungle Hunter</h3><p>Reach stage 10.</p></li><li class="md rv" style="--dl:0.18s;--ul:0.95s"><span class="mdl"><img class="off" src="img/medal_04_full_spectrum-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_04_full_spectrum-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Full Spectrum</h3><p>Reach stage 14 and hunt all six colors.</p></li><li class="md rv" style="--dl:0.24s;--ul:1.10s"><span class="mdl"><img class="off" src="img/medal_05_sticky_streak-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_05_sticky_streak-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Sticky Streak</h3><p>Catch 20 bugs in a row.</p></li><li class="md rv" style="--dl:0.00s;--ul:0.50s"><span class="mdl"><img class="off" src="img/medal_06_golden_snack-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_06_golden_snack-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Golden Snack</h3><p>Eat a golden butterfly.</p></li><li class="md rv" style="--dl:0.06s;--ul:0.65s"><span class="mdl"><img class="off" src="img/medal_07_big_appetite-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_07_big_appetite-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Big Appetite</h3><p>Eat 100 bugs.</p></li><li class="md rv" style="--dl:0.12s;--ul:0.80s"><span class="mdl"><img class="off" src="img/medal_08_bottomless_belly-128-off.webp" width="192" height="192" alt="" loading="lazy"><img class="on" src="img/medal_08_bottomless_belly-192.webp" width="192" height="192" alt="" loading="lazy"></span><h3>Bottomless Belly</h3><p>Eat 1,000 bugs.</p></li></ul><div class="boards rv"><h3>And a <em>leaderboard</em></h3><ul><li><img src="img/medal_today_hunt-112.webp" width="112" height="112" alt="" loading="lazy"><span>Today&#x27;s Hunt</span></li></ul></div>
+</div></section>
+
+<section class="sec" id="gallery">
+  <div class="wrap"><div class="head rv"><h2>A look <em>inside</em></h2><p class="lead">Straight from the game.</p></div></div>
+  <div class="rail" tabindex="0" role="group" aria-label="More screenshots"><figure><span class="phone"><img src="img/shot-book-720.webp" srcset="img/shot-book-420.webp 420w, img/shot-book-720.webp 720w" sizes="240px" width="720" height="1280" alt="The Bug Book with a fun fact for every bug" loading="lazy" decoding="async"></span><figcaption>The Bug Book</figcaption></figure><figure><span class="phone"><img src="img/shot-hornet-720.webp" srcset="img/shot-hornet-420.webp 420w, img/shot-hornet-720.webp 720w" sizes="240px" width="720" height="1280" alt="The Hornet Emperor boss of Geyser Valley" loading="lazy" decoding="async"></span><figcaption>The Hornet Emperor</figcaption></figure><figure><span class="phone"><img src="img/shot-free_fall-720.webp" srcset="img/shot-free_fall-420.webp 420w, img/shot-free_fall-720.webp 720w" sizes="240px" width="720" height="1280" alt="A free fall where every bug counts double" loading="lazy" decoding="async"></span><figcaption>Free fall</figcaption></figure><figure><span class="phone"><img src="img/shot-frozen-720.webp" srcset="img/shot-frozen-420.webp 420w, img/shot-frozen-720.webp 720w" sizes="240px" width="720" height="1280" alt="A lick in the snowy Frozen Woods" loading="lazy" decoding="async"></span><figcaption>Frozen Woods</figcaption></figure><figure><span class="phone"><img src="img/shot-missions-720.webp" srcset="img/shot-missions-420.webp 420w, img/shot-missions-720.webp 720w" sizes="240px" width="720" height="1280" alt="Three missions of the day" loading="lazy" decoding="async"></span><figcaption>Missions</figcaption></figure><figure><span class="phone"><img src="img/shot-colorblind-720.webp" srcset="img/shot-colorblind-420.webp 420w, img/shot-colorblind-720.webp 720w" sizes="240px" width="720" height="1280" alt="Accessibility mode: a shape on every bug" loading="lazy" decoding="async"></span><figcaption>Color-blind mode</figcaption></figure></div>
+</section>
+<section class="sec tight"><div class="wrap notes"><div class="nt rv"><h3>Play offline</h3><p>No internet needed to play. One finger, short sessions.</p></div><div class="nt rv"><h3>Color-blind friendly</h3><p>A color-blind safe palette, a shape on every bug and a matching pattern on the skin.</p></div><div class="nt rv"><h3>Free to play</h3><p>With ads, including optional videos you choose to watch, and optional purchases. No pay-to-win.</p></div><div class="nt rv"><h3>Plays in your language</h3><p>English, Hebrew, Arabic, Spanish and Russian.</p></div></div></section>
+
+<section class="band" id="get"><div class="band-art" aria-hidden="true"><span class="fl" style="left:1%;top:56%;--k:16;--bob:6s"><img class="dimg" src="img/cham_green-352.webp" width="352" height="211" alt="" loading="lazy" style="--s:220px;--m:96px"></span><span class="fl" style="left:84%;top:14%;--k:12;--bob:8s"><canvas class="spr " width="176" height="176" style="--s:110px;--m:66px" data-src="img/spr-butterfly_yellow-176.webp" data-n="2" data-d="0.26" data-hard></canvas></span><span class="fl" style="left:80%;top:64%;--k:12;--bob:7s"><canvas class="spr " width="154" height="154" style="--s:96px;--m:60px" data-src="img/spr-firefly_magnet-154.webp" data-n="2" data-d="0.22" data-hard></canvas></span><span class="fl" style="left:14%;top:8%;--k:12;--bob:9s"><canvas class="spr " width="134" height="134" style="--s:84px;--m:52px" data-src="img/spr-bee_violet-134.webp" data-n="2" data-d="0.16" data-hard></canvas></span></div>
+  <div class="wrap rv"><i class="tw" style="left:61.0%;top:54.9%;--z:8px;--dl:3.55s;--c:#ffe9a8"></i><i class="tw" style="left:72.0%;top:34.5%;--z:16px;--dl:1.77s;--c:#ffc1ee"></i><i class="tw" style="left:64.5%;top:66.9%;--z:16px;--dl:2.46s;--c:#bfe9ff"></i><i class="tw" style="left:44.5%;top:26.4%;--z:12px;--dl:0.60s;--c:#fff"></i><i class="tw" style="left:53.8%;top:79.8%;--z:10px;--dl:2.37s;--c:#ffc1ee"></i><i class="tw" style="left:38.7%;top:76.3%;--z:20px;--dl:0.26s;--c:#ffc1ee"></i><i class="tw" style="left:24.9%;top:47.8%;--z:8px;--dl:2.14s;--c:#ffc1ee"></i><i class="tw" style="left:15.0%;top:34.8%;--z:20px;--dl:1.08s;--c:#fff"></i>
+    <h2>Ready to <em>hunt</em>?</h2><p class="lead">Free to play on Android.</p><span class="cta soon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.500l2.600 7.900 7.900 2.600-7.900 2.600-2.600 7.900-2.600-7.900-7.900-2.600 7.900-2.600z"/></svg><span>Coming soon to Google Play</span></span><p class="note">Now in closed testing on Android.</p>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap">
+  <a class="studio" href="https://biberbit.com/"><img src="img/studio.png" width="36" height="36" alt="">BiberBit Studio</a>
+  <nav aria-label="Footer">
+    <a href="https://biberbit.com/lizard-lick-privacy.html">Privacy policy</a>
+    <a href="mailto:support@biberbit.com">support@biberbit.com</a>
+    <span>&copy; 2026 BiberBit Studio</span>
+  </nav>
+  <p class="legal">Google Play and Android are trademarks of Google LLC.</p>
+</div></footer>
+
+<script>
+(function(){
+  var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var root = document.documentElement, lite = false;
+  try { lite = sessionStorage.getItem("lite") === "1"; } catch (e) {}
+  if (/[?&]calm\b/.test(location.search)) lite = true;      /* add ?calm to the address to see calm mode */
+  if (lite) root.classList.add("lite");
+
+  /* ---- sky: every star is painted once; a few big ones twinkle inside their own small patch ---- */
+  var back = document.getElementById("sky"), front = document.getElementById("sky2");
+  var bg = back.getContext("2d"), fg = front.getContext("2d");
+  var W = 0, H = 0, big = [], shot = null, box = null, nextShot = 3000, lastSky = 0;
+  var tints = ["255,255,255", "255,232,170", "190,222,255", "255,196,240"];
+  function star(g, s, a){
+    g.fillStyle = "rgba(" + s.c + "," + a + ")";
+    g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.28); g.fill();
+    if (s.big){
+      var l = s.r * (2.5 + 4 * a);
+      g.strokeStyle = "rgba(" + s.c + "," + a * .6 + ")"; g.lineWidth = .8;
+      g.beginPath(); g.moveTo(s.x - l, s.y); g.lineTo(s.x + l, s.y); g.moveTo(s.x, s.y - l); g.lineTo(s.x, s.y + l); g.stroke();
+    }
+  }
+  function still(){ fg.clearRect(0, 0, W, H); for (var i = 0; i < big.length; i++) star(fg, big[i], .8); shot = null; box = null; }
+  /* calm mode: the sky becomes one picture behind the page that scrolls with it, so nothing is layered */
+  function flatten(){
+    try {
+      bg.save(); bg.setTransform(1, 0, 0, 1, 0, 0); bg.drawImage(front, 0, 0); bg.restore();
+      root.style.setProperty("--stars", "url(" + back.toDataURL("image/png") + ")");
+      root.style.setProperty("--starsz", W + "px " + H + "px");
+    } catch (e) {}
+  }
+  function size(){
+    if (innerWidth === W && innerHeight <= H) return;   /* a phone hiding its address bar is not a new sky */
+    var d = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = innerWidth; H = innerHeight + 120;
+    [back, front].forEach(function(c){ c.width = W * d; c.height = H * d; c.style.height = H + "px"; c.getContext("2d").setTransform(d, 0, 0, d, 0, 0); });
+    big = []; shot = null; box = null;
+    for (var i = 0, n = Math.round(Math.min(260, W * H / 5200)); i < n; i++){
+      var s = {x: Math.random() * W, y: Math.random() * H, c: tints[Math.random() * tints.length | 0], p: Math.random() * 6.28, v: .7 + Math.random() * 2.2};
+      s.big = Math.random() < .13; s.r = s.big ? 1.3 + Math.random() * 1.2 : .4 + Math.random() * .9;
+      if (s.big && big.length < 34) big.push(s); else star(bg, s, s.big ? .8 : .3 + Math.random() * .6);
+    }
+    if (calm || lite) still();
+    if (lite) flatten();
+  }
+  function sky(t, dt){
+    if (t - lastSky >= 33){
+      lastSky = t;
+      for (var i = 0; i < big.length; i++){
+        var s = big[i], l = s.r * 6.5 + 2;
+        fg.clearRect(s.x - l, s.y - l, l * 2, l * 2);
+        star(fg, s, .25 + .75 * (.5 + .5 * Math.sin(t * .001 * s.v + s.p)));
+      }
+    }
+    if (!shot && t > nextShot){
+      var dir = Math.random() < .5 ? 1 : -1;
+      shot = {x: W * (.2 + Math.random() * .6), y: H * Math.random() * .35, vx: dir * (.3 + Math.random() * .18), vy: .13 + Math.random() * .1, life: 1};
+      nextShot = t + 4000 + Math.random() * 6000;
+    }
+    if (shot){
+      if (box) fg.clearRect(box[0], box[1], box[2], box[3]);
+      shot.x += shot.vx * dt; shot.y += shot.vy * dt; shot.life -= dt / 1300;
+      if (shot.life <= 0){ shot = null; box = null; return; }
+      var tx = shot.x - shot.vx * 420, ty = shot.y - shot.vy * 420;
+      var tail = fg.createLinearGradient(shot.x, shot.y, tx, ty);
+      tail.addColorStop(0, "rgba(255,255,255," + shot.life + ")"); tail.addColorStop(1, "rgba(255,255,255,0)");
+      fg.strokeStyle = tail; fg.lineWidth = 2; fg.lineCap = "round";
+      fg.beginPath(); fg.moveTo(shot.x, shot.y); fg.lineTo(tx, ty); fg.stroke();
+      box = [Math.min(shot.x, tx) - 4, Math.min(shot.y, ty) - 4, Math.abs(shot.x - tx) + 8, Math.abs(shot.y - ty) + 8];
+    }
+  }
+  size(); addEventListener("resize", size);
+
+  /* ---- sprites: a small canvas each, pictures drawn from one decoded strip, each melting into the next ---- */
+  var players = [], lastSpr = 0;
+  function paint(p, k, a){
+    var g = p.g, s = p.px;
+    g.clearRect(0, 0, s, s); g.globalAlpha = 1;
+    g.drawImage(p.img, k * s, 0, s, s, 0, 0, s, s);
+    if (a > .02){ g.globalAlpha = a; g.drawImage(p.img, ((k + 1) % p.n) * s, 0, s, s, 0, 0, s, s); }
+  }
+  function loadSprite(p){
+    if (p.asked) return;
+    p.asked = true;
+    var im = new Image();
+    function ready(){ if (!p.img && im.naturalWidth){ p.img = im; paint(p, 0, 0); } }
+    im.onload = ready; im.src = p.c.dataset.src;
+    if (im.decode) im.decode().then(ready, function(){});
+  }
+  /* half of a belt lane must be wider than the screen, or a gap opens at the end of each loop on a wide screen:
+     its items are doubled here, before the players are made, so copied canvases become players too */
+  Array.prototype.forEach.call(document.querySelectorAll(".belt .track"), function(t){
+    var want = Math.max(innerWidth, screen.width || 0) + 120;
+    while (t.scrollWidth && t.scrollWidth / 2 < want && t.children.length < 256) t.insertAdjacentHTML("beforeend", t.innerHTML);
+  });
+  document.querySelectorAll("canvas.spr").forEach(function(c){
+    var p = {c: c, g: c.getContext("2d"), n: +c.dataset.n, d: +c.dataset.d * 1000, px: c.width, img: null, asked: false,
+             on: false, hold: c.hasAttribute("data-hold"), hard: c.hasAttribute("data-hard"), hot: false, drawn: -1, off: Math.random() * 2000};
+    players.push(p); c._p = p;
+    if (c.hasAttribute("data-now")) loadSprite(p);
+    if (p.hold){
+      var host = c.closest(".boss,.tease") || c;
+      host.addEventListener("pointerenter", function(){ p.hot = true; });
+      host.addEventListener("pointerleave", function(){ p.hot = false; });
+    }
+  });
+  function sprites(t){
+    if (t - lastSpr < (lite ? 90 : 15)) return;     /* calm mode: about 11 pictures a second, no melting */
+    lastSpr = t;
+    for (var i = 0; i < players.length; i++){
+      var p = players[i];
+      if (!p.on || !p.img || (p.hold && !p.hot)) continue;
+      var pos = ((t + p.off) % p.d) / p.d * p.n, k = pos | 0;
+      if (lite || p.hard){ if (k !== p.drawn){ paint(p, k, 0); p.drawn = k; } } else paint(p, k, pos - k);
+    }
+  }
+
+  /* ---- the planet belt slides by itself and can be dragged with a finger or the mouse. Every .track in it is a
+     lane holding its items twice, with its own speed and direction (data-v: pixels per millisecond, minus = left) ---- */
+  var beltSec = document.querySelector(".belt"), lanes = [], beltSkip = false;
+  if (beltSec) Array.prototype.forEach.call(beltSec.querySelectorAll(".track"), function(el){
+    var L = {el: el, x: 0, half: 0, v: parseFloat(el.getAttribute("data-v")) || -.045, drag: false, last: 0};
+    el.addEventListener("pointerdown", function(e){ L.drag = true; L.last = e.clientX; el.classList.add("drag"); try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener("pointermove", function(e){ if (L.drag){ L.x += e.clientX - L.last; L.last = e.clientX; } });
+    ["pointerup", "pointercancel"].forEach(function(n){ el.addEventListener(n, function(){ L.drag = false; el.classList.remove("drag"); }); });
+    lanes.push(L);
+  });
+  function measure(){
+    lanes.forEach(function(L){
+      L.half = L.el.scrollWidth / 2;
+      /* a short lane of plain pictures is doubled until half of it covers the screen, so no gap shows on wide screens */
+      while (L.half && L.half < innerWidth + 120 && !L.el.querySelector("canvas") && L.el.children.length < 256){
+        L.el.insertAdjacentHTML("beforeend", L.el.innerHTML);
+        L.half = L.el.scrollWidth / 2;
+      }
+    });
+  }
+  if (lanes.length){ measure(); addEventListener("resize", measure); addEventListener("load", measure); }
+  function belt(dt){
+    if (!beltSec.classList.contains("live")) return;
+    var skip = lite && (beltSkip = !beltSkip);     /* calm mode: move them on every other frame */
+    lanes.forEach(function(L){
+      if (!L.half) return;
+      if (!L.drag && !calm) L.x += dt * L.v;
+      if (skip && !L.drag) return;
+      if (L.x <= -L.half) L.x += L.half; else if (L.x > 0) L.x -= L.half;
+      L.el.style.transform = "translate3d(" + L.x.toFixed(2) + "px,0,0)";
+    });
+  }
+
+  /* ---- one loop; it also watches the pace and calms the page down on a slow device ---- */
+  function goLite(){
+    lite = true; root.classList.add("lite"); still(); flatten();
+    try { sessionStorage.setItem("lite", "1"); } catch (e) {}
+  }
+  var prev = 0, acc = 0, cnt = 0, slowRun = 0, watchFrom = 0;
+  addEventListener("load", function(){ watchFrom = performance.now() + 2500; });
+  function frame(t){
+    requestAnimationFrame(frame);
+    var dt = Math.min(t - prev, 100); prev = t;
+    if (!lite && watchFrom && t > watchFrom){
+      acc += dt; cnt++;
+      if (acc >= 1000){ slowRun = cnt < 26 ? slowRun + 1 : 0; acc = 0; cnt = 0; if (slowRun >= 2) goLite(); }
+    }
+    if (lanes.length) belt(dt);
+    if (calm) return;
+    if (!lite) sky(t, dt);
+    sprites(t);
+  }
+  requestAnimationFrame(frame);
+
+  /* ---- what is on screen: lazy strips, running sprites, scroll reveal, live sections, counters ---- */
+  var io = "IntersectionObserver" in window;
+  if (io){
+    root.classList.add("io");
+    var lv = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target.classList.toggle("live", e.isIntersecting); }); }, {rootMargin: "80px"});
+    document.querySelectorAll("main>section").forEach(function(el){ lv.observe(el); });
+    var near = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ loadSprite(e.target._p); near.unobserve(e.target); } }); }, {rootMargin: "500px"});
+    var seen = new IntersectionObserver(function(es){ es.forEach(function(e){ e.target._p.on = e.isIntersecting; }); }, {rootMargin: "60px"});
+    players.forEach(function(p){ near.observe(p.c); seen.observe(p.c); });
+    var rv = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add("in"); rv.unobserve(e.target); } }); }, {threshold: .14});
+    document.querySelectorAll(".rv").forEach(function(el){ rv.observe(el); });
+  } else {
+    players.forEach(function(p){ p.on = true; loadSprite(p); });
+    document.querySelectorAll(".rv").forEach(function(el){ el.classList.add("in"); });
+    if (beltSec) beltSec.classList.add("live");
+  }
+  if (!calm) document.querySelectorAll("[data-count]").forEach(function(el){
+    var to = +el.dataset.count, t0 = null;
+    function step(t){ if (!t0) t0 = t; var k = Math.min((t - t0) / 1500, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }
+    el.textContent = "0"; setTimeout(function(){ requestAnimationFrame(step); }, 500);
+  });
+
+  if (calm) return;
+  /* the floating things lean away from the pointer: only in the sections on screen */
+  var raf = 0, mx = 0, my = 0;
+  addEventListener("pointermove", function(e){
+    if (lite || e.pointerType === "touch") return;
+    mx = (e.clientX / innerWidth - .5).toFixed(3); my = (e.clientY / innerHeight - .5).toFixed(3);
+    if (raf) return;
+    raf = requestAnimationFrame(function(){
+      raf = 0;
+      var els = document.querySelectorAll("section.live .stage,section.live .media");
+      for (var i = 0; i < els.length; i++){ els[i].style.setProperty("--px", mx); els[i].style.setProperty("--py", my); }
+    });
+  }, {passive: true});
+  /* a burst of sparks wherever you click or tap */
+  var hues = ["#fff", "#ffe07a", "#ff9be0", "#9fe8ff"];
+  addEventListener("pointerdown", function(e){
+    if (lite) return;
+    for (var i = 0; i < 8; i++){
+      var s = document.createElement("i"), a = Math.random() * 6.28, r = 34 + Math.random() * 54;
+      s.className = "spk";
+      s.style.cssText = "left:" + (e.clientX - 6) + "px;top:" + (e.clientY - 6) + "px;--dx:" + Math.cos(a) * r + "px;--dy:" + Math.sin(a) * r + "px;--c:" + hues[i % 4];
+      s.addEventListener("animationend", function(){ this.remove(); });
+      document.body.appendChild(s);
+    }
+  }, {passive: true});
+})();
+</script>
+</body>
+</html>
